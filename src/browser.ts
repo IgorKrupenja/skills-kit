@@ -9,9 +9,10 @@
  *
  * The arguments go to playwright-cli as they are, after `-s=<session>` (the session is the repo's
  * package name). `open` also gets `--persistent` and a playwright-cli.json: the repo's own if it
- * has one at its root, else this kit's (muted audio, the installed Google Chrome). A headed `open`
- * doesn't leave the new browser in front of the user's apps (see openInBackground). playwright-cli
- * runs on Bun, browser server included, so Node isn't needed.
+ * has one at its root, else this kit's (muted audio, no "Restore pages?" bubble after an unclean
+ * exit, the installed Google Chrome). A headed `open` doesn't leave the new browser in front of the
+ * user's apps (see openInBackground). playwright-cli runs on Bun, browser server included, so Node
+ * isn't needed.
  *
  *     bun node_modules/skills-kit/src/browser.ts list
  *     bun node_modules/skills-kit/src/browser.ts open https://example.com --headed

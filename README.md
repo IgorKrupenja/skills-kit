@@ -36,4 +36,4 @@ In scripts, `import { gws, gwsItems } from "skills-kit/gws"` and `import { searc
 
 ## One browser per repo
 
-playwright-cli keeps its browsers and their profiles under the path it's installed at, so each repo that installs the kit gets its own browser, with logins kept apart from any other playwright-cli on the machine. The browser is named after the repo's `package.json` name. A `playwright-cli.json` at the repo's root replaces the kit's default config, which mutes audio and uses the installed Google Chrome.
+playwright-cli keeps its browsers and their profiles under the path it's installed at, so each repo that installs the kit gets its own browser, with logins kept apart from any other playwright-cli on the machine. The browser is named after the repo's `package.json` name. A `playwright-cli.json` at the repo's root replaces the kit's default config, which mutes audio, hides Chrome's "Restore pages?" bubble after an unclean exit and uses the installed Google Chrome.
