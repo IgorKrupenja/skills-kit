@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Drive one tab of the repo's browser (see browser.ts) without touching anyone else's tabs.
+ * Drive one tab of the kit's browser (see browser.ts) without touching anyone else's tabs.
  *
  * Plain playwright-cli commands act on whichever tab is current, and other chats and agents switch
  * that at any moment. This helper keeps each caller in a tab of its own: it remembers the tab's
@@ -12,7 +12,7 @@
  *     tab.ts close <tag>           close the tab
  *     tab.ts cleanup <prefix>      close every tab whose tag starts with <prefix>
  *
- * Options: -s/--session <name> (default: this repo's browser, see browser.ts) and
+ * Options: -s/--session <name> (default: the browser browser.ts picks, see there) and
  * --timeout <seconds> for one call (default 420).
  *
  * In `run`, `p` is the tab's Playwright Page and `env.shots` an absolute folder for screenshots

@@ -2,7 +2,7 @@
 
 Shared [Bun](https://bun.sh) helpers for [Agent Skills](https://agentskills.io/home) repos, such as [ai-skills](https://github.com/IgorKrupenja/ai-skills) and [tallinn-dev](https://github.com/IgorKrupenja/tallinn-dev):
 
-- `browser.ts` runs [playwright-cli](https://github.com/microsoft/playwright-cli) on the repo's own browser. A headed `open` hands focus straight back to the app you were in, so the new window doesn't stay in front.
+- `browser.ts` runs [playwright-cli](https://github.com/microsoft/playwright-cli) on the repo's own browser, or on a browser shared across repos (see [The browser](#the-browser)). A headed `open` hands focus straight back to the app you were in, so the new window doesn't stay in front.
 - `tab.ts` gives each caller a background tab of its own in that browser, so parallel chats and agents never act on each other's tabs.
 - `gws.ts` runs [gws](https://github.com/googleworkspace/cli), the Google Workspace CLI, and parses its JSON.
 - `places.ts` turns a venue name into candidate places with their full address, through the [Places API (New)](https://developers.google.com/maps/documentation/places/web-service/text-search). It needs an API key with that API enabled, in `GOOGLE_PLACES_API_KEY`.
@@ -34,6 +34,8 @@ In scripts, `import { gws, gwsItems } from "skills-kit/gws"` and `import { searc
 
 `bun.lock` pins the kit to a commit; `bun update skills-kit` moves a repo to the latest one.
 
-## One browser per repo
+## The browser
 
 playwright-cli keeps its browsers and their profiles under the path it's installed at, so each repo that installs the kit gets its own browser, with logins kept apart from any other playwright-cli on the machine. The browser is named after the repo's `package.json` name. A `playwright-cli.json` at the repo's root replaces the kit's default config, which mutes audio, hides Chrome's "Restore pages?" bubble after an unclean exit and uses the installed Google Chrome.
+
+To share one browser and its logins across repos instead, install playwright-cli globally (`bun add -g @playwright/cli`) and set `PLAYWRIGHT_CLI_SESSION`, playwright-cli's own variable for its default session, to that browser's name. The kit then runs the global playwright-cli on that session, the same browser a plain `playwright-cli` command uses. Agents that start without your shell's environment, such as launchd jobs, need the variable set there too. In scripts, `import { SESSION } from "skills-kit/browser"` gives the name of the browser in use.

@@ -1,18 +1,22 @@
 #!/usr/bin/env bun
 /**
- * Run playwright-cli on the browser of the repo that installed this kit.
+ * Run playwright-cli on the browser of the repo that installed this kit, or on the shared browser
+ * that PLAYWRIGHT_CLI_SESSION names.
  *
  * playwright-cli files its browsers and their profiles under the path it is installed at, so the
  * copy in a repo's node_modules gets a browser of its own, with logins kept apart from any other
- * copy on the machine. Skills reach that browser through this script or tab.ts, never through a
- * `playwright-cli` on PATH.
+ * copy on the machine. When PLAYWRIGHT_CLI_SESSION, playwright-cli's own variable for its default
+ * session, is set and a global playwright-cli is installed, this runs the global one on that
+ * session instead: every repo using the kit then shares one browser and its logins with plain
+ * `playwright-cli` commands. Skills reach the browser through this script or tab.ts, never
+ * through a `playwright-cli` on PATH, so they get the right one either way.
  *
- * The arguments go to playwright-cli as they are, after `-s=<session>` (the session is the repo's
- * package name). `open` also gets `--persistent` and a playwright-cli.json: the repo's own if it
- * has one at its root, else this kit's (muted audio, no "Restore pages?" bubble after an unclean
- * exit, the installed Google Chrome). A headed `open` doesn't leave the new browser in front of the
- * user's apps (see openInBackground). playwright-cli runs on Bun, browser server included, so Node
- * isn't needed.
+ * The arguments go to playwright-cli as they are, after `-s=<session>` (PLAYWRIGHT_CLI_SESSION for
+ * the shared browser, else the repo's package name). `open` also gets `--persistent` and a
+ * playwright-cli.json: the repo's own if it has one at its root, else this kit's (muted audio, no
+ * "Restore pages?" bubble after an unclean exit, the installed Google Chrome). A headed `open`
+ * doesn't leave the new browser in front of the user's apps (see openInBackground). playwright-cli
+ * runs on Bun, browser server included, so Node isn't needed.
  *
  *     bun node_modules/skills-kit/src/browser.ts list
  *     bun node_modules/skills-kit/src/browser.ts open https://example.com --headed
@@ -25,8 +29,27 @@
  */
 const nodeModules = import.meta.dir.lastIndexOf("/node_modules/");
 export const REPO = nodeModules >= 0 ? import.meta.dir.slice(0, nodeModules) : import.meta.dir.replace(/\/src$/, "");
-/** The browser's session name: the repo's package name, so each repo's browser is easy to tell apart. */
-export const SESSION: string = (await Bun.file(`${REPO}/package.json`).json()).name;
+const HOME = Bun.env.HOME ?? "";
+/** The shared browser's session, from playwright-cli's own variable; "" keeps the repo's own browser. */
+const SHARED_SESSION = Bun.env.PLAYWRIGHT_CLI_SESSION ?? "";
+
+/**
+ * A global playwright-cli: the one on PATH, else where `bun add -g` puts it, for agents that start
+ * without the user's PATH (launchd). A copy in this repo's node_modules isn't global.
+ */
+function globalCli(): string {
+  for (const dirs of [Bun.env.PATH ?? "", `${HOME}/.bun/bin`]) {
+    const found = Bun.which("playwright-cli", { PATH: dirs });
+    if (found && !found.startsWith(`${REPO}/node_modules/`)) return found;
+  }
+  return "";
+}
+
+const GLOBAL_CLI = SHARED_SESSION ? globalCli() : "";
+/** Whether this runs the shared browser: PLAYWRIGHT_CLI_SESSION is set and a global playwright-cli exists. */
+export const SHARED = Boolean(GLOBAL_CLI);
+/** The browser's session name: the shared one, else the repo's package name, so each repo's browser is easy to tell apart. */
+export const SESSION: string = SHARED ? SHARED_SESSION : (await Bun.file(`${REPO}/package.json`).json()).name;
 
 /** A file of an installed package, found the way an import from this kit would find it; "" if missing. */
 export function resolvePackageFile(file: string): string {
@@ -37,8 +60,8 @@ export function resolvePackageFile(file: string): string {
   }
 }
 
-/** playwright-cli's entry script, run with this Bun (process.execPath). */
-export const CLI = resolvePackageFile("@playwright/cli/playwright-cli.js");
+/** playwright-cli's entry script, run with this Bun (process.execPath): the global one for the shared browser. */
+export const CLI = SHARED ? GLOBAL_CLI : resolvePackageFile("@playwright/cli/playwright-cli.js");
 const CONFIG = (await Bun.file(`${REPO}/playwright-cli.json`).exists())
   ? `${REPO}/playwright-cli.json`
   : `${import.meta.dir}/playwright-cli.json`;
@@ -52,7 +75,7 @@ export async function ensureInstalled(): Promise<void> {
   if (!CLI || !(await Bun.file(CLI).exists())) die(`playwright-cli isn't installed in ${REPO}: run \`bun install\` there`);
 }
 
-/** The full playwright-cli command for these arguments, on this repo's browser unless they name a session. */
+/** The full playwright-cli command for these arguments, on the kit's browser (SESSION) unless they name a session. */
 export function cliCommand(args: string[], session = SESSION): string[] {
   const named = args.some(a => a === "-s" || a.startsWith("-s=") || a.startsWith("--session"));
   const command = [process.execPath, CLI, ...(named ? [] : [`-s=${session}`]), ...args];
