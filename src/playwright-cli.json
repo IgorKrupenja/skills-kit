@@ -2,7 +2,7 @@
   "browser": {
     "launchOptions": {
       "channel": "chrome",
-      "args": ["--mute-audio", "--hide-crash-restore-bubble"]
+      "args": ["--mute-audio", "--hide-crash-restore-bubble", "--test-type"]
     }
   }
 }
